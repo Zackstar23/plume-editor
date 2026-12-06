@@ -1,5 +1,7 @@
-name: Build Mac app
+name: Release
 
+# Push a tag like v1.1.0 to build a signed, universal Plume.app, attach the .dmg and the update
+# files to a GitHub release, and let installed copies of Plume update themselves.
 on:
   push:
     tags: ["v*"]
@@ -11,40 +13,110 @@ permissions:
 jobs:
   macos:
     runs-on: macos-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the version and signing setup
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            [ "${GITHUB_REF_NAME#v}" = "$VERSION" ] || { echo "::error::Tag $GITHUB_REF_NAME doesn't match version $VERSION in tauri.conf.json"; exit 1; }
+            [ "$(node -p "require('./package.json').version")" = "$VERSION" ] || { echo "::error::package.json version doesn't match $VERSION"; exit 1; }
+            [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is missing. Run scripts/setup-signing.sh first."; exit 1; }
+            node -e "if (require('./src-tauri/tauri.conf.json').plugins.updater.pubkey.startsWith('SET-BY')) process.exit(1)" \
+              || { echo "::error::The updater public key isn't set. Run scripts/setup-signing.sh and commit tauri.conf.json."; exit 1; }
+          fi
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
+          node-version: 22
+          cache: npm
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - name: Prepare the web app
-        run: mkdir -p dist && cp app/index.html dist/
-
-      - name: Test the file and process code
+      - run: npm ci
+      - run: npm test
+      - name: Rust tests
         working-directory: src-tauri
         run: cargo test --release -- "ops::"
 
-      - name: Build Plume.app and the .dmg (Apple silicon + Intel)
-        run: npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles app,dmg
+      # Signing every build with the same certificate keeps Plume's identity stable, so macOS
+      # remembers folder permissions across updates. The certificate is self-signed (free); trusting
+      # it on the build machine lets codesign use it.
+      - name: Import the code-signing certificate
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo "::error::The APPLE_CERTIFICATE secret is missing. Run scripts/setup-signing.sh first."; exit 1; fi
+            echo "::warning::No signing certificate: this test build is ad-hoc signed."; exit 0
+          fi
+          KC="$RUNNER_TEMP/plume.keychain-db"; KCPW=$(openssl rand -base64 24)
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -passin "pass:$APPLE_CERTIFICATE_PASSWORD" -nokeys -clcerts -legacy -out "$RUNNER_TEMP/cert.pem" 2>/dev/null \
+            || openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -passin "pass:$APPLE_CERTIFICATE_PASSWORD" -nokeys -clcerts -out "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          rm "$RUNNER_TEMP/cert.p12"
+          security find-identity -v -p codesigning "$KC"
+          echo "APPLE_SIGNING_IDENTITY=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_ENV"
 
-      - name: Upload the .dmg to this run
+      - name: Build Plume.app, the .dmg and the update archive (Apple silicon + Intel)
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then CFG='{"bundle":{"createUpdaterArtifacts":true}}'; else CFG='{}'; fi
+          npx tauri build --target universal-apple-darwin --bundles app,dmg --config "$CFG"
+
+      - name: Show the signature
+        run: |
+          APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/Plume.app
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Identifier|Authority|Signature|TeamIdentifier" || true
+          codesign -d -r- "$APP" 2>&1 | tail -1
+
+      - name: Collect the release files
+        id: files
+        run: |
+          V=${{ steps.meta.outputs.version }}
+          B=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p out
+          cp $B/dmg/*.dmg out/
+          if [ -f "$B/macos/Plume.app.tar.gz" ]; then
+            cp "$B/macos/Plume.app.tar.gz" "out/Plume_${V}_universal.app.tar.gz"
+            # latest.json tells installed copies where the update is and what its signature is
+            V="$V" SIG="$(cat "$B/macos/Plume.app.tar.gz.sig")" node -e '
+              const v = process.env.V, url = `https://github.com/Zackstar23/plume-editor/releases/download/v${v}/Plume_${v}_universal.app.tar.gz`;
+              const p = {signature: process.env.SIG, url};
+              require("fs").writeFileSync("out/latest.json", JSON.stringify({
+                version: v, notes: `Plume ${v}. See the release notes on GitHub.`, pub_date: new Date().toISOString(),
+                platforms: {"darwin-aarch64": p, "darwin-x86_64": p, "darwin-universal": p}}, null, 2));'
+            cat out/latest.json
+          fi
+          ls -la out
+
+      - name: Upload to this run
         uses: actions/upload-artifact@v4
         with:
           name: Plume-macOS
-          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: out/*
 
-      - name: Attach the .dmg to the release
+      - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          files: out/*
           generate_release_notes: true
