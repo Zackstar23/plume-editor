@@ -1,0 +1,50 @@
+name: Build Mac app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Prepare the web app
+        run: mkdir -p dist && cp index.html dist/
+
+      - name: Test the file and process code
+        working-directory: src-tauri
+        run: cargo test --release -- ops::
+
+      - name: Build Plume.app and the .dmg (Apple silicon + Intel)
+        run: npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles app,dmg
+
+      - name: Upload the .dmg to this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plume-macOS
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+      - name: Attach the .dmg to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          generate_release_notes: true

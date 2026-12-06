@@ -72,8 +72,9 @@ button,input,select{font:inherit;color:inherit}
 .dd kbd{margin-left:auto;font:12px -apple-system,system-ui,sans-serif;color:var(--mut);padding-left:18px}
 .dd hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 #title{flex:1;text-align:center;font-size:12.5px;color:var(--mut);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-app-region:drag;app-region:drag}
-#install{border:1px solid var(--acc);color:var(--acc);background:none;border-radius:7px;padding:4px 11px;display:none;font-weight:550}
-#install:hover{background:var(--acc);color:#fff}
+#install{border:1px solid var(--acc);color:var(--acc);background:none;border-radius:7px;padding:4px 11px;display:none;font-weight:550;text-decoration:none;font-size:12.5px}
+#install:hover,.getmac:hover{background:var(--acc);color:#fff}
+.getmac{border:1px solid var(--acc);color:var(--acc);border-radius:7px;padding:4px 11px;font-weight:550;text-decoration:none;font-size:12.5px;white-space:nowrap}
 body.app #top{padding-left:84px;height:38px}
 body.app .mark{display:none}
 #bar{display:flex;align-items:center;gap:6px;height:36px;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg);user-select:none}
@@ -90,10 +91,11 @@ body.app .mark{display:none}
 #tmore.open{display:block}
 #tmore svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-left:-4px;opacity:.8}
 </style>
-<header id="top">
+<header id="top" data-tauri-drag-region>
   <div class="mark"><i>++</i>Plume</div>
-  <div id="title"></div>
+  <div id="title" data-tauri-drag-region></div>
   <button id="install" type="button"></button>
+  <a id="getmac" class="getmac" href="https://github.com/Zackstar23/plume-editor/releases/latest" target="_blank" rel="noopener" hidden>Download for Mac</a>
 </header>
 <div id="bar">
   <nav id="menus"></nav>
@@ -711,7 +713,20 @@ function encode(s, enc) {
 const base = p => p.replace(/\/+$/, '').split('/').pop();
 function openAction() {
   if (isApp) { setOpt('explorer', true); $('#dir').focus(); $('#dir').select(); toast('Pick a file in the sidebar, or type a path and press Return'); }
+  else if (RUNTIME === 'web' && window.showOpenFilePicker) openWithPicker();
   else $('#pick').click();
+}
+async function openWithPicker() {   // Chrome and Edge: real files, so ⌘S writes back to them
+  let hs; try { hs = await window.showOpenFilePicker({multiple: true}); } catch { return; }
+  for (const h of hs) {
+    const f = await h.getFile();
+    if (f.size > 20e6) { toast(`${f.name} is over 20 MB`); continue; }
+    const r = decode(new Uint8Array(await f.arrayBuffer()));
+    if (!r) { toast(`${f.name} looks like a binary file`); continue; }
+    const have = tabs.find(t => t.handle && t.name === f.name); if (have && await have.handle.isSameEntry?.(h)) { select(have.id); continue; }
+    const nt = place({name: f.name, text: r.text, enc: r.enc}); nt.handle = h;
+    if (!/\.(txt|text|log)$/i.test(f.name)) autoDetect(nt);
+  }
 }
 $('#pick').onchange = e => { readPicked([...e.target.files]); e.target.value = ''; };
 async function readPicked(files) {
@@ -761,6 +776,7 @@ async function save(t) {
     try { await desktop.fs.writeFile(t.path, encode(t.model.getValue(), t.enc)); markSaved(t); toast(`Saved ${t.name}`); return true; }
     catch (err) { toast(`Couldn’t save: ${err.message}`); return false; }
   }
+  if (t.handle) return writeHandle(t, t.handle);
   return saveAs(t);
 }
 function extFor(lang) {   // the usual extension for a language, e.g. cpp → .cpp, python → .py
@@ -786,6 +802,7 @@ async function renameTab(t) {   // renames the file on disk too, in the same fol
   if (r.v !== 'ok' || !nn || nn === t.name) return;
   if (/[\/:]/.test(nn) || nn === '.' || nn === '..') return toast('A file name can’t contain / or :');
   const oldKey = fileKey(t);
+  if (t.handle && !t.path) return toast('The browser can’t rename files on disk. Use Save as with the new name, or the Mac app.');
   if (t.path) {
     if (!isApp) return toast('Renaming files on disk works in the Mac app.');
     const np = dir + '/' + nn;
@@ -818,6 +835,16 @@ async function saveAs(t) {
       markSaved(t); toast(`Saved to ${t.path}`); if (O.explorer) listDir(O.dir); return true;
     } catch (err) { toast(`Couldn’t save: ${err.message}`); return false; }
   }
+  if (RUNTIME === 'web') {
+    const name = /^new \d+$/.test(t.name) ? suggestName(t) : t.name;
+    if (window.showSaveFilePicker) {
+      let h; try { h = await window.showSaveFilePicker({suggestedName: name}); } catch { return false; }
+      return writeHandle(t, h);
+    }
+    const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([encode(t.model.getValue(), t.enc)])), download: name});
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    markSaved(t); toast(`Downloaded ${name}`); return true;
+  }
   if (!dl) { toast('Saving to disk works in the Mac app. Use File → Copy whole file here.'); return false; }
   let name = /^new \d+$/.test(t.name) ? suggestName(t) : t.name;
   const data = encode(t.model.getValue(), t.enc);
@@ -829,6 +856,14 @@ async function saveAs(t) {
       return false;
     }
   }
+}
+async function writeHandle(t, h) {
+  try {
+    if ((await h.queryPermission?.({mode: 'readwrite'})) !== 'granted' && (await h.requestPermission?.({mode: 'readwrite'})) === 'denied') { toast('Plume wasn’t allowed to save that file'); return false; }
+    const w = await h.createWritable(); await w.write(encode(t.model.getValue(), t.enc)); await w.close();
+    t.handle = h; if (h.name !== t.name) rename(t, h.name);
+    markSaved(t); toast(`Saved ${h.name}`); return true;
+  } catch (err) { toast(`Couldn’t save: ${err.message}`); return false; }
 }
 function rename(t, name) {
   const lang = t.model.getLanguageId() === 'plaintext' ? langFor(name) : t.model.getLanguageId();
@@ -1209,7 +1244,7 @@ function runPanelSync() {
   setRunView(RS.view);
   $('#rstat').textContent = `${aliasOf(lang)} · ${c ? (c.compile || c.run).split(' ')[0].replace(/"/g, '') : 'no run command yet'}`;
   if (!document.querySelector('#rtl .tc textarea:focus')) renderTests();
-  if (!R.childNodes.length) R.innerHTML = `<span class="empty">${isApp ? 'Press ⌘R to run this file. Put its input in the Input box, or add test cases with expected output and press ⇧⌘R.' : 'Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Install it from the button at the top right.'}</span>`;
+  if (!R.childNodes.length) R.innerHTML = `<span class="empty">${isApp ? 'Press ⌘R to run this file. Put its input in the Input box, or add test cases with expected output and press ⇧⌘R.' : (RUNTIME === 'web' ? 'Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Get it with Download for Mac at the top right.' : 'Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Install it from the button at the top right.')}</span>`;
 }
 function renderTests() {
   const t = active(); if (!t) return; const d = fdata(t);
@@ -1341,7 +1376,7 @@ const norm = s => s.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$
 
 async function runCode(mode) {
   setRun(true);
-  if (!isApp || !desktop?.childProcess) { rclear(); rput('Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Install it from the button at the top right, then press ⌘R there.', 'i'); return; }
+  if (!isApp || !desktop?.childProcess) { rclear(); rput(RUNTIME === 'web' ? 'Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Get it from Download for Mac at the top right.' : 'Running code needs the Plume Mac app, because it uses the compilers installed on your Mac. Install it from the button at the top right, then press ⌘R there.', 'i'); return; }
   if (busy) return toast('Already running. Press ⌘. to stop it.');
   const t = active(), lang = t.model.getLanguageId(), c = cmdFor(lang);
   if (!c) { rclear(); rput(`Plume doesn’t know how to run ${aliasOf(lang)} files yet. Click Commands… to set the command, or pick the right language in the Language menu.`, 'i'); return; }
@@ -1482,8 +1517,42 @@ async function nativeMenu(safe) {
   const tpl = MENU.map(([label, items]) => ({label, submenu: conv(items)}));
   try { await desktop.Menu.setApplicationMenu(tpl); } catch (err) { if (!safe) nativeMenu(true); }
 }
+/* ---------- runtimes: Claude desktop artifact app, the Tauri Mac app, or a plain browser */
+const RUNTIME = window.__TAURI__ ? 'tauri' : window.claude?.use ? 'artifact' : 'web';
+function tauriDesktop() {   // the same shape as the artifact desktop API, backed by Plume's Rust commands
+  const inv = window.__TAURI__.core.invoke, nop = async () => {};
+  const b64 = u8 => { let x = ''; for (let i = 0; i < u8.length; i += 8192) x += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(x); };
+  const wrap = f => async (...a) => { try { return await f(...a); } catch (e) { throw new Error(String(e?.message || e)); } };
+  return {
+    fs: {
+      readFile: wrap(async (path, enc) => { const u8 = new Uint8Array(await inv('fs_read', {path})); return enc === 'utf8' ? new TextDecoder().decode(u8) : u8; }),
+      writeFile: wrap((path, d) => inv('fs_write', {path, data: b64(typeof d === 'string' ? new TextEncoder().encode(d) : d)})),
+      exists: wrap(path => inv('fs_exists', {path})), mkdir: wrap(path => inv('fs_mkdir', {path})), readdir: wrap(path => inv('fs_readdir', {path})),
+      stat: wrap(path => inv('fs_stat', {path})), realpath: wrap(path => inv('fs_realpath', {path})), rename: wrap((from, to) => inv('fs_rename', {from, to}))
+    },
+    os: {tmpdir: () => inv('tmpdir'), platform: async () => 'darwin'},
+    childProcess: {
+      exec: wrap((cmd, o = {}) => inv('exec_cmd', {cmd, cwd: o.cwd || null, env: o.env || null, timeoutMs: o.timeout || 60000})),
+      spawn(cmd, args, o = {}) {   // one shot: input goes in, stdin is closed (EOF), output comes back when it ends
+        const id = Math.random().toString(36).slice(2), h = {}, on = (n, f) => (h[n] ||= []).push(f), emit = (n, ...a) => (h[n] || []).forEach(f => f(...a));
+        let input = '', started = false;
+        return {pid: Promise.resolve(null), on, stdout: {on: (n, f) => on('o' + n, f)}, stderr: {on: (n, f) => on('e' + n, f)},
+          stdin: {write: async d => { input += d; }, end: async () => {
+            if (started) return; started = true;
+            inv('run_proc', {id, cmd, cwd: o.cwd || null, env: o.env || null, input, timeoutMs: 600000}).then(r => {
+              if (r.stdout) emit('odata', r.stdout); if (r.stderr) emit('edata', r.stderr); emit('close', r.code, r.signal);
+            }, e => emit('error', new Error(String(e))));
+          }},
+          kill: () => inv('kill_proc', {id}).catch(() => {})};
+      }
+    },
+    permissions: {state: async () => 'granted'}, window: {setOptions: async () => ({applied: 'now'})},
+    Menu: {setApplicationMenu: nop, popup: nop}, app: {dock: {setIcon: nop, setBadge: async () => false}}, install: {state: async () => 'unavailable'}
+  };
+}
 async function initDesktop() {
-  const d = await window.claude?.use?.('desktop').catch(() => null);
+  const d = RUNTIME === 'tauri' ? tauriDesktop() : await window.claude?.use?.('desktop').catch(() => null);
+  if (RUNTIME === 'web') $('#getmac').hidden = false;
   if (d?.fs) {
     desktop = d; isApp = true; document.body.classList.add('app');
     d.app.dock.setIcon(drawIcon()).catch(() => {});
