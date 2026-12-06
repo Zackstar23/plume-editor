@@ -12,8 +12,19 @@ export function isDark(): boolean {
   return darkQuery.matches;
 }
 
+/**
+ * Sets the page's colours to the chosen theme. The build rewrites the CSS light-dark() colours into
+ * variables that follow macOS's setting, so a chosen theme has to switch them through data-theme
+ * (see :root[data-theme] in base.css); color-scheme alone isn't enough.
+ */
+function setPageTheme(): void {
+  const root = document.documentElement, chosen = O.theme === 'light' || O.theme === 'dark' ? O.theme : null;
+  if (chosen) root.dataset.theme = chosen; else delete root.dataset.theme;
+  root.style.colorScheme = chosen || '';
+}
+
 export function applyTheme(): void {
-  document.documentElement.style.colorScheme = O.theme === 'light' || O.theme === 'dark' ? O.theme : '';
+  setPageTheme();
   monaco.editor.setTheme(isDark() ? 'plume-dark' : 'plume-light');
 }
 
@@ -29,7 +40,6 @@ export function nextTheme(): Theme {
 }
 
 export function initTheme(): void {
-  // before the editor loads, so the page doesn't flash the wrong colours
-  if (O.theme === 'light' || O.theme === 'dark') document.documentElement.style.colorScheme = O.theme;
+  setPageTheme();   // before the editor loads, so the page doesn't flash the wrong colours
   darkQuery.addEventListener?.('change', applyTheme);
 }
