@@ -20,7 +20,10 @@
         "minHeight": 380,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 14, "y": 19 }
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 19
+        }
       }
     ],
     "security": {
@@ -29,11 +32,20 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg"],
+    "targets": [
+      "app",
+      "dmg"
+    ],
     "category": "DeveloperTool",
     "shortDescription": "Notepad++-style code editor with a DSA runner",
     "copyright": "© 2026 Puranjay Mahapatra",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.png"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.png"
+    ],
     "createUpdaterArtifacts": false,
     "macOS": {
       "minimumSystemVersion": "11.0"
@@ -41,8 +53,10 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "SET-BY-scripts/setup-signing.sh",
-      "endpoints": ["https://github.com/Zackstar23/plume-editor/releases/latest/download/latest.json"]
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg1MThENkQwNjRENjA3OTQKUldTVUI5WmswTllZaFZIdDB5M0lqZE02amhpTzdhbUV0Ykdqdm03eVRSTXVVMXRwbTAyNVBoZ1YK",
+      "endpoints": [
+        "https://github.com/Zackstar23/plume-editor/releases/latest/download/latest.json"
+      ]
     }
   }
 }
