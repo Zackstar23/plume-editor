@@ -27,7 +27,7 @@ jobs:
           workspaces: src-tauri
 
       - name: Prepare the web app
-        run: mkdir -p dist && cp index.html dist/
+        run: mkdir -p dist && cp app/index.html dist/
 
       - name: Test the file and process code
         working-directory: src-tauri
