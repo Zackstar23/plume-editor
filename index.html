@@ -3,376 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plume: a free Notepad++ alternative for Mac, with a code runner</title>
-<meta name="description" content="Plume is a free, open-source Notepad++-style code editor for macOS. Tabs that survive restarts, find and replace across files, syntax highlighting for 90+ languages, and a one-key compile-and-run panel with test cases for DSA practice.">
-<meta name="keywords" content="Notepad++ for Mac, Notepad++ alternative Mac, Mac text editor, macOS code editor, competitive programming editor, DSA, C++ editor Mac">
-<link rel="canonical" href="https://zackstar23.github.io/plume-editor/">
-<meta name="theme-color" content="#f1f0ec" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b1b1d" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Plume">
-<meta property="og:title" content="Plume: a Notepad++-style code editor for Mac">
-<meta property="og:description" content="Free and open source. Tabs, find in all files, 90+ languages, and a built-in compile-and-run panel for DSA practice.">
-<meta property="og:url" content="https://zackstar23.github.io/plume-editor/">
-<meta property="og:image" content="https://zackstar23.github.io/plume-editor/assets/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Plume editor running a C++ solution against two test cases">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Plume: a Notepad++-style code editor for Mac">
-<meta name="twitter:description" content="Free and open source. Tabs, find in all files, 90+ languages, and a built-in code runner for DSA practice.">
-<meta name="twitter:image" content="https://zackstar23.github.io/plume-editor/assets/og-image.png">
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Plume",
-  "alternateName": "Plume Editor",
-  "description": "A free, open-source Notepad++-style code editor for macOS with a built-in code runner and test cases for competitive programming.",
-  "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS 11 or later",
-  "url": "https://zackstar23.github.io/plume-editor/",
-  "downloadUrl": "https://github.com/Zackstar23/plume-editor/releases/latest",
-  "image": "https://zackstar23.github.io/plume-editor/assets/og-image.png",
-  "screenshot": "https://zackstar23.github.io/plume-editor/assets/run-tests-1600.webp",
-  "license": "https://opensource.org/licenses/MIT",
-  "isAccessibleForFree": true,
-  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "author": {"@type": "Person", "name": "Puranjay Mahapatra", "url": "https://github.com/Zackstar23"}
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {"@type": "Question", "name": "Is there Notepad++ for Mac?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Notepad++ itself runs only on Windows. Plume is a free, open-source Mac editor that brings over the features people miss from it: tabs that survive restarts, find and replace across every open file, line tools, encoding and line-ending control, and a language menu."}},
-    {"@type": "Question", "name": "Is Plume free?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Plume is free and open source under the MIT license."}},
-    {"@type": "Question", "name": "Why does macOS say it can't verify the developer?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Plume isn't signed with a paid Apple Developer account, so the first time you open it macOS asks you to confirm. Go to System Settings, Privacy & Security, and click Open Anyway next to Plume. You only do this once."}},
-    {"@type": "Question", "name": "Which languages can Plume compile and run?",
-     "acceptedAnswer": {"@type": "Answer", "text": "C++, C, Rust and Swift are compiled; Python, Java, JavaScript, TypeScript, C#, Go, Ruby, PHP and shell scripts run directly. You need that language's toolchain installed on your Mac."}},
-    {"@type": "Question", "name": "Does Plume work on Apple silicon and Intel Macs?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. The download is a universal app for Apple silicon and Intel Macs running macOS 11 or later."}}
-  ]
-}
-</script>
-
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#f1f0ec,#1b1b1d);--pane:light-dark(#fff,#232325);--ink:light-dark(#1d1d1f,#ececee);
---mut:light-dark(#62615d,#a2a2a8);--line:light-dark(#dcdad4,#36363a);--soft:light-dark(#e8e6e0,#2a2a2d);
---acc:light-dark(#d4441a,#ff7a4d);--acc-ink:light-dark(#b8380f,#ff8f66);--accbg:light-dark(#fbe4da,#3a2219);
---ok:light-dark(#1f7a4a,#5fd39a);
---mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
---shadow:light-dark(0 1px 2px #0000000d,0 30px 60px -20px #00000040,0 1px 2px #0006,0 30px 60px -20px #000c)}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-a{color:var(--acc-ink)}
-img{max-width:100%;height:auto;display:block}
-code,kbd{font-family:var(--mono);font-size:.86em}
-kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--pane)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
-.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
-.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--pane);padding:8px 12px}
-
-/* nav */
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
-header.scrolled{border-bottom-color:var(--line)}
-nav{display:flex;align-items:center;gap:28px;height:60px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto}
-.brand img{width:30px;height:30px}
-nav a.l{color:var(--mut);text-decoration:none;font-size:15px}
-nav a.l:hover{color:var(--ink)}
-.gh{display:inline-flex;align-items:center;gap:6px}
-.gh svg{width:18px;height:18px;fill:currentColor}
-@media (max-width:700px){nav a.l:not(.gh){display:none}}
-
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;transition:transform .15s,background .15s,box-shadow .15s}
-.btn svg{width:18px;height:18px;fill:currentColor;flex:none}
-.btn.pri{background:var(--acc);color:#fff;box-shadow:0 6px 18px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
-.btn.pri:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--acc) 90%,#000)}
-.btn.sec{background:var(--pane);color:var(--ink);border-color:var(--line)}
-.btn.sec:hover{background:var(--soft)}
-.btn small{font-weight:500;opacity:.8;font-size:13px}
-
-/* hero */
-.hero{padding:72px 0 0;text-align:center;overflow:hidden}
-.pill{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);border:1px solid var(--line);background:var(--pane);border-radius:99px;padding:5px 14px 5px 6px;text-decoration:none;margin-bottom:26px}
-.pill b{background:var(--accbg);color:var(--acc-ink);border-radius:99px;padding:1px 9px;font-weight:600;font-size:12.5px}
-h1{font-size:clamp(40px,6.4vw,72px);line-height:1.04;letter-spacing:-.035em;margin:0 auto 22px;max-width:16ch;font-weight:750;text-wrap:balance}
-h2,h3,.lede,.sub{text-wrap:balance}
-h1 em{font-style:normal;color:var(--acc)}
-.lede{font-size:clamp(18px,2vw,21px);color:var(--mut);max-width:620px;margin:0 auto 34px}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.meta{font-size:14px;color:var(--mut);margin:18px 0 0}
-.meta span{white-space:nowrap}
-.meta span+span::before{content:"·";margin:0 9px}
-.shot{margin:56px auto 0;max-width:1080px;position:relative}
-.frame{border-radius:14px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);background:#1b1b1d}
-.hero .shot::before{content:"";position:absolute;inset:-60px -10% auto;height:420px;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 22%,transparent),transparent);z-index:-1;filter:blur(20px)}
-.hero .frame{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
-
-/* sections */
-section{padding:104px 0}
-.alt{background:var(--pane);border-block:1px solid var(--line)}
-.kicker{font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc-ink);margin:0 0 14px}
-h2{font-size:clamp(30px,3.8vw,44px);line-height:1.1;letter-spacing:-.025em;margin:0 0 16px;font-weight:720}
-.sub{color:var(--mut);font-size:19px;max-width:640px;margin:0}
-.head{margin-bottom:56px}
-.center{text-align:center}.center .sub{margin-inline:auto}
-
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}}
-@media (max-width:600px){.grid{grid-template-columns:1fr}}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:26px}
-.alt .card{background:var(--bg)}
-.card .ic{width:40px;height:40px;border-radius:10px;background:var(--accbg);color:var(--acc-ink);display:grid;place-items:center;margin-bottom:16px}
-.card .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.card h3{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
-.card p{margin:0;color:var(--mut);font-size:15.5px}
-
-.row{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:center}
-.row+.row{margin-top:110px}
-.row.flip .txt{order:2}
-@media (max-width:900px){.row{grid-template-columns:1fr;gap:32px}.row.flip .txt{order:0}}
-.row h3{font-size:clamp(24px,2.6vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0 0 14px}
-.row p{color:var(--mut);margin:0 0 18px}
-ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-ul.ticks li{padding-left:28px;position:relative;font-size:16px}
-ul.ticks li::before{content:"";position:absolute;left:2px;top:.45em;width:14px;height:8px;border-left:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg)}
-
-/* terminal-ish demo */
-.term{font:14px/1.7 var(--mono);background:#1b1b1d;color:#d6d6da;border-radius:14px;padding:22px 24px;border:1px solid var(--line);box-shadow:var(--shadow);overflow-x:auto}
-.term .c{color:#7f7f86}.term .g{color:#5fd39a}.term .o{color:#ff7a4d}
-
-/* install */
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-@media (max-width:900px){.steps{grid-template-columns:1fr}}
-.step{counter-increment:s;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:26px 26px 24px;position:relative}
-.step::before{content:counter(s);font:600 14px/30px var(--mono);width:30px;height:30px;text-align:center;border-radius:50%;background:var(--acc);color:#fff;display:block;margin-bottom:16px}
-.step h3{margin:0 0 6px;font-size:18px}
-.step p{margin:0;color:var(--mut);font-size:15.5px}
-.copy{margin-top:26px;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 18px;max-width:720px}
-.copy code{flex:1;overflow-x:auto;white-space:nowrap;font-size:14px}
-.copy button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--pane);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;flex:none}
-.copy button:hover{background:var(--soft)}
-.note{font-size:15px;color:var(--mut);margin:14px 0 0}
-
-/* faq */
-.faq{max-width:780px;margin-inline:auto}
-details{border-bottom:1px solid var(--line)}
-details:first-child{border-top:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;padding:22px 40px 22px 0;font-weight:600;font-size:18px;position:relative}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
-details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
-details p{margin:0 0 22px;color:var(--mut)}
-
-/* final cta + footer */
-.final{text-align:center}
-.final img{width:88px;height:88px;margin:0 auto 22px}
-footer{border-top:1px solid var(--line);padding:34px 0 46px;font-size:14px;color:var(--mut)}
-footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
-footer a{color:var(--mut)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-</style>
+<title>Plume Editor</title>
+<meta name="description" content="Plume: a Notepad++-style code editor for Mac. Try it in your browser.">
+<link rel="icon" type="image/png" href="/favicon.png">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
 
-<header id="hdr">
-  <nav class="wrap" aria-label="Main">
-    <a class="brand" href="./"><img src="assets/icon-192.png" alt="" width="30" height="30">Plume</a>
-    <a class="l" href="#features">Features</a>
-    <a class="l" href="#run">Code runner</a>
-    <a class="l" href="#install">Install</a>
-    <a class="l" href="#faq">FAQ</a>
-    <a class="l gh" href="https://github.com/Zackstar23/plume-editor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
-  </nav>
+<header id="top" data-tauri-drag-region>
+  <div class="mark"><i>++</i>Plume</div>
+  <div id="title" data-tauri-drag-region></div>
+  <a id="getmac" class="getmac" href="https://github.com/Zackstar23/plume-editor/releases/latest" target="_blank" rel="noopener" hidden>Download for Mac</a>
 </header>
-
-<main id="main">
-<div class="hero">
-  <div class="wrap">
-    <a class="pill" href="https://github.com/Zackstar23/plume-editor/releases/latest"><b class="js-ver">New</b>Free and open source for macOS</a>
-    <h1>The <em>Notepad++</em> feel, at home on your Mac</h1>
-    <p class="lede">Plume is a fast, free code editor with the tools you miss from Notepad++, plus a one-key compile-and-run panel with test cases for DSA practice.</p>
-    <div class="cta">
-      <a class="btn pri js-dl" href="https://github.com/Zackstar23/plume-editor/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79-1.55.02-2.97.9-3.77 2.28-1.61 2.79-.41 6.92 1.16 9.18.77 1.11 1.68 2.35 2.88 2.3 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.49-3.68zM14.08 5.83c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/></svg>Download for Mac</a>
-      <a class="btn sec" href="app/">Try it in your browser</a>
-    </div>
-    <p class="meta"><span>Apple silicon and Intel</span><span>macOS 11+</span><span>About 10 MB</span><span>MIT license</span></p>
-    <div class="shot">
-      <div class="frame">
-        <img src="assets/run-tests-1600.webp" srcset="assets/run-tests-960.webp 960w, assets/run-tests-1600.webp 1600w" sizes="(max-width:1120px) 100vw, 1080px" width="1600" height="978" alt="Plume editing a C++ prefix-sum solution, with the run panel showing two test cases passed" fetchpriority="high">
-      </div>
-    </div>
-  </div>
+<div id="bar">
+  <nav id="menus"></nav>
+  <div id="tools" role="toolbar" aria-label="Toolbar"></div>
+  <div id="tmore" class="dd" role="menu" aria-label="More tools"></div>
 </div>
 
-<section id="features" class="alt">
-  <div class="wrap">
-    <div class="head center">
-      <p class="kicker">Features</p>
-      <h2>Everything you reach for in Notepad++</h2>
-      <p class="sub">Notepad++ only runs on Windows. Plume brings its everyday tools to the Mac, in a native window that starts fast and stays out of the way.</p>
+<div id="tabs" role="tablist"></div>
+
+<div id="main">
+  <aside id="side">
+    <div class="sh"><button class="ib" id="up" title="Up one folder" type="button">↑</button><input id="dir" spellcheck="false" aria-label="Folder or file path"><button class="ib" id="hid" title="Show hidden files" type="button">.*</button></div>
+    <div id="files"></div>
+  </aside>
+  <div id="ed"><div class="wait" id="wait">Loading the editor…</div><div id="drop">Drop files to open them</div></div>
+</div>
+
+<section id="find" aria-label="Find in all tabs">
+  <div class="fbar">
+    <input type="text" id="fq" placeholder="Find in all open tabs" spellcheck="false">
+    <input type="text" id="fr" placeholder="Replace with" spellcheck="false">
+    <button class="chip" id="fcase" title="Match case" type="button">Aa</button>
+    <button class="chip" id="fword" title="Whole word" type="button">ab</button>
+    <button class="chip" id="frx" title="Regular expression" type="button">.*</button>
+    <button class="btn pri" id="fgo" type="button">Find all</button>
+    <button class="btn" id="frep" type="button">Replace in all tabs</button>
+    <span id="fsum"></span>
+    <button class="btn" id="fclose" type="button" title="Close (Esc)">×</button>
+  </div>
+  <div id="fres"></div>
+</section>
+
+<section id="runp" aria-label="Run">
+  <div id="rgrip" title="Drag to resize"></div>
+  <div class="rhead">
+    <button class="btn pri" id="rrun" type="button" title="Run (⌘R)"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Run</button>
+    <button class="btn" id="rtests" type="button" title="Run all tests (⇧⌘R)">Run tests</button>
+    <button class="btn" id="rstop" type="button" title="Stop (⌘.)" disabled>Stop</button>
+    <span id="rstat"></span>
+    <span style="flex:1"></span>
+    <button class="btn" id="rcmd" type="button">Commands…</button>
+    <button class="btn" id="rclose" type="button" title="Close (⌘J)">×</button>
+  </div>
+  <div class="rbody">
+    <div class="rleft">
+      <div class="rtabs"><button type="button" data-v="in">Input</button><button type="button" data-v="tests">Tests</button></div>
+      <div class="rv" id="rvin"><textarea id="rin" spellcheck="false" placeholder="Input for your program (stdin). Paste the sample input here, then press ⌘R."></textarea></div>
+      <div class="rv" id="rvtests" hidden><div id="rtl"></div></div>
     </div>
-    <div class="grid">
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h6l2 2"/></svg></div><h3>Tabs that survive restarts</h3><p>Open tabs, unsaved text and settings come back when you reopen Plume. Drag to reorder, middle-click to close.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/></svg></div><h3>Find in all tabs</h3><p>Regex find and replace across every open file, with results grouped by file and per-tab undo.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg></div><h3>90+ languages</h3><p>Syntax highlighting, folding and bracket colouring, with a searchable A–Z language panel and auto-detect on paste.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div><h3>Line tools</h3><p>Sort, reverse, dedupe, trim, change case, duplicate and move lines. Multi-cursor and column editing too.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 4H5v16h2M17 4h2v16h-2M10 9h4M10 15h4"/></svg></div><h3>Format and JSON tools</h3><p>Prettier and SQL formatting, lossless JSON and XML pretty-print and minify, Base64 and URL encoding.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M18 15v6m-3-3h6"/></svg></div><h3>Encodings and line endings</h3><p>UTF-8, UTF-8 with BOM, UTF-16 and Latin-1; LF or CRLF; spaces or tabs, per file.</p></div>
-    </div>
+    <pre id="rout"></pre>
   </div>
 </section>
 
-<section id="run">
-  <div class="wrap">
-    <div class="row">
-      <div class="txt">
-        <p class="kicker">Built for DSA practice</p>
-        <h3>Write, run and test a solution without leaving the editor</h3>
-        <p>Press <kbd>⌘R</kbd> to compile and run the current file. Save sample inputs and expected outputs as test cases, then press <kbd>⇧⌘R</kbd> to check them all at once.</p>
-        <ul class="ticks">
-          <li>C++, C, Rust, Swift, Python, Java, JavaScript, TypeScript, C#, Go, Ruby, PHP and shell</li>
-          <li><code>#include &lt;bits/stdc++.h&gt;</code> works with Apple's clang</li>
-          <li>Compiler errors show up as squiggles in your code</li>
-          <li>Time limits, a Stop button and plain-English crash messages</li>
-        </ul>
-      </div>
-      <div class="term" role="img" aria-label="Example run output showing two passing tests">
-<span class="c">$ ⇧⌘R  prefix_sum.cpp</span><br>
-Compiling prefix_sum.cpp…<br>
-Compiled in 0.4 s.<br>
-<span class="g">✓ Test 1</span>   20 ms<br>
-<span class="g">✓ Test 2</span>   20 ms<br>
-<span class="o">✗ Test 3</span>   18 ms<br>
-<span class="c">  line 1: expected</span> 42 <span class="c">got</span> 41<br><br>
-<span class="g">2 of 3 tests passed</span>
-      </div>
-    </div>
-
-    <div class="row flip">
-      <div class="txt">
-        <p class="kicker">Search</p>
-        <h3>Find and replace across every open file</h3>
-        <p>Search with regex, match case or whole word, across all your tabs at once. Click a result to jump to the line; replace everywhere with undo for each tab.</p>
-      </div>
-      <div class="frame"><img src="assets/find-in-tabs-760.webp" srcset="assets/find-in-tabs-760.webp 760w, assets/find-in-tabs-1200.webp 1200w" sizes="(max-width:900px) 100vw, 640px" width="1200" height="612" loading="lazy" alt="Find in all tabs panel listing matches grouped by file"></div>
-    </div>
-
-    <div class="row">
-      <div class="txt">
-        <p class="kicker">Language</p>
-        <h3>Pick a language in two keystrokes</h3>
-        <p>A search box and an A–Z grid instead of a 90-item menu. Paste code into a new tab and Plume detects the language for you.</p>
-      </div>
-      <div class="frame"><img src="assets/language-menu-760.webp" srcset="assets/language-menu-760.webp 760w, assets/language-menu-1200.webp 1200w" sizes="(max-width:900px) 100vw, 640px" width="1200" height="720" loading="lazy" alt="Language panel with a search box and an A to Z letter grid"></div>
-    </div>
-
-    <div class="row flip">
-      <div class="txt">
-        <p class="kicker">Format</p>
-        <h3>Clean up JSON, XML and web code in one click</h3>
-        <p>Format with Prettier and sql-formatter, or use the lossless JSON tools that keep big numbers and key order exactly as they were.</p>
-      </div>
-      <div class="frame"><img src="assets/format-menu-760.webp" srcset="assets/format-menu-760.webp 760w, assets/format-menu-1200.webp 1200w" sizes="(max-width:900px) 100vw, 640px" width="1200" height="720" loading="lazy" alt="Format menu with JSON, XML and indentation tools"></div>
-    </div>
-  </div>
-</section>
-
-<section id="install" class="alt">
-  <div class="wrap">
-    <div class="head">
-      <p class="kicker">Install</p>
-      <h2>Up and running in a minute</h2>
-      <p class="sub">Plume isn't signed with a paid Apple Developer account yet, so macOS asks you to confirm the first time you open it.</p>
-    </div>
-    <div class="steps">
-      <div class="step"><h3>Download</h3><p>Get the universal <code>.dmg</code> from the <a class="js-dl" href="https://github.com/Zackstar23/plume-editor/releases/latest">latest release</a>.</p></div>
-      <div class="step"><h3>Drag to Applications</h3><p>Open the .dmg and drag Plume into Applications. Run it from there, not from the disk image.</p></div>
-      <div class="step"><h3>Allow it once</h3><p>If macOS says it can't verify the developer, click Done, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p></div>
-    </div>
-    <div class="copy">
-      <code id="cmd">xattr -dr com.apple.quarantine /Applications/Plume.app</code>
-      <button type="button" id="copybtn">Copy</button>
-    </div>
-    <p class="note">Or skip step 3 by running this in Terminal. To run code you'll also need that language's toolchain, for example <code>xcode-select --install</code> for C and C++.</p>
-  </div>
-</section>
-
-<section id="faq">
-  <div class="wrap">
-    <div class="head center"><p class="kicker">FAQ</p><h2>Questions</h2></div>
-    <div class="faq">
-      <details><summary>Is there Notepad++ for Mac?</summary><p>Notepad++ itself runs only on Windows. Plume is a free Mac editor that brings over the features people miss from it: tabs that survive restarts, find and replace across every open file, line tools, encoding and line-ending control, and a language menu. Plume is an independent project and isn't affiliated with Notepad++.</p></details>
-      <details><summary>Is Plume free?</summary><p>Yes. Plume is free and open source under the MIT license. The source is on <a href="https://github.com/Zackstar23/plume-editor">GitHub</a>.</p></details>
-      <details><summary>Why does macOS say it can't verify the developer?</summary><p>Plume isn't signed with a paid Apple Developer account, so macOS asks you to confirm the first time. Open System Settings → Privacy &amp; Security and click Open Anyway next to Plume. You only do this once.</p></details>
-      <details><summary>Which languages can Plume compile and run?</summary><p>C++, C, Rust and Swift are compiled; Python, Java, JavaScript, TypeScript, C#, Go, Ruby, PHP and shell scripts run directly. You need that language's toolchain on your Mac, and the run commands are editable per language.</p></details>
-      <details><summary>Does it work on Apple silicon and Intel Macs?</summary><p>Yes. The download is a universal app for both, on macOS 11 Big Sur or later.</p></details>
-      <details><summary>Can I try it without installing?</summary><p>Yes: <a href="app/">open Plume in your browser</a>. Editing, search, formatting and the language tools all work there. The folder sidebar and the code runner need the Mac app.</p></details>
-    </div>
-  </div>
-</section>
-
-<section class="final alt">
-  <div class="wrap">
-    <img src="assets/icon-192.png" alt="" width="88" height="88" loading="lazy">
-    <h2>Give your Mac a Notepad++ of its own</h2>
-    <p class="sub" style="margin:0 auto 32px">Free, open source and about 10 MB.</p>
-    <div class="cta">
-      <a class="btn pri js-dl" href="https://github.com/Zackstar23/plume-editor/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Mac <small class="js-ver2"></small></a>
-      <a class="btn sec" href="https://github.com/Zackstar23/plume-editor">Star on GitHub</a>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>Plume · made by <a href="https://github.com/Zackstar23">Puranjay Mahapatra</a> · MIT license</span>
-    <span>Inspired by Notepad++. Not affiliated with it.</span>
-  </div>
+<footer id="status">
+  <span id="pos">Ln 1, Col 1</span><span id="sel" class="opt"></span><span id="len" class="opt"></span>
+  <span class="sp"></span>
+  <select id="seol" title="Line endings"><option value="LF">LF</option><option value="CRLF">CRLF</option></select>
+  <select id="senc" title="Encoding (applies on save)"><option>UTF-8</option><option>UTF-8 BOM</option><option>UTF-16 LE</option><option>UTF-16 BE</option><option>Latin-1</option></select>
+  <select id="sind" title="Indentation"><option value="s2">Spaces: 2</option><option value="s4">Spaces: 4</option><option value="s8">Spaces: 8</option><option value="tab">Tabs</option></select>
+  <select id="slang" title="Language"></select>
+  <span id="zoom" class="opt"></span>
 </footer>
+<div id="toast" role="status"></div>
+<div id="tip" role="tooltip"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="pick" multiple hidden>
 
-<script>
-// Point every download button straight at the newest .dmg, falling back to the releases page.
-(async () => {
-  try {
-    const r = await fetch('https://api.github.com/repos/Zackstar23/plume-editor/releases/latest');
-    if (!r.ok) return;
-    const rel = await r.json();
-    const dmg = (rel.assets || []).find(a => a.name.endsWith('.dmg'));
-    if (dmg) document.querySelectorAll('.js-dl').forEach(a => a.href = dmg.browser_download_url);
-    const v = (rel.tag_name || '').replace(/^v/, '');
-    if (v) {
-      document.querySelectorAll('.js-ver').forEach(e => e.textContent = 'v' + v);
-      document.querySelectorAll('.js-ver2').forEach(e => e.textContent = 'v' + v);
-    }
-  } catch {}
-})();
-const hdr = document.getElementById('hdr');
-const onScroll = () => hdr.classList.toggle('scrolled', scrollY > 8);
-addEventListener('scroll', onScroll, {passive: true}); onScroll();
-document.getElementById('copybtn').addEventListener('click', async e => {
-  try { await navigator.clipboard.writeText(document.getElementById('cmd').textContent); e.target.textContent = 'Copied'; }
-  catch { e.target.textContent = 'Select and copy'; }
-  setTimeout(() => e.target.textContent = 'Copy', 1600);
-});
-</script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

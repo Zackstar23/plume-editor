@@ -1,0 +1,16 @@
+#find{display:none;border-top:1px solid var(--line);background:var(--bg);height:230px;grid-template-rows:auto minmax(0,1fr)}
+body.findall #find{display:grid}
+.fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line)}
+.fbar input[type=text]{border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:5px 8px;width:min(260px,100%);font:12.5px "JetBrains Mono",ui-monospace,monospace}
+.chip{border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:4px 8px;font:600 12px ui-monospace,monospace}
+.chip.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.btn{border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:4px 11px}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#fsum{color:var(--mut);margin-left:auto}
+#fres{overflow:auto;font:12.5px/1.6 "JetBrains Mono",ui-monospace,monospace;padding:4px 0}
+#fres h4{margin:4px 0 0;padding:2px 12px;font:600 12px -apple-system,system-ui,sans-serif;color:var(--acc)}
+#fres button{display:block;width:100%;text-align:left;border:0;background:none;padding:0 12px 0 24px;white-space:pre;overflow:hidden;text-overflow:ellipsis;font:inherit}
+#fres button:hover{background:var(--hov)}
+#fres u{color:var(--mut);text-decoration:none;display:inline-block;min-width:68px}
+#fres mark{background:var(--accbg);color:inherit;outline:1px solid var(--acc);border-radius:2px}

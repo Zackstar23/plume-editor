@@ -1,0 +1,15 @@
+#tabs{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line);height:36px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;max-width:220px;padding:0 6px 0 12px;border-right:1px solid var(--line);color:var(--mut);cursor:default;position:relative;user-select:none}
+.tab:hover{background:var(--hov)}
+.tab.act{background:var(--pane);color:var(--ink)}
+.tab.act::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--acc)}
+.tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .x{width:20px;height:20px;border:0;background:none;border-radius:4px;display:grid;place-items:center;flex:none;padding:0;font-size:15px;line-height:1;color:var(--mut)}
+.tab .x:hover{background:var(--line);color:var(--ink)}
+.tab.dirty .x::before{content:"●";font-size:10px;color:var(--acc)}
+.tab.dirty .x:hover::before{content:"×";font-size:15px;color:var(--ink)}
+.tab:not(.dirty) .x::before{content:"×"}
+.tab.drop{box-shadow:inset 2px 0 0 var(--acc)}
+#addtab{flex:none;width:34px;border:0;background:none;color:var(--mut);font-size:18px}
+#addtab:hover{color:var(--ink)}

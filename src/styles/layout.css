@@ -1,0 +1,19 @@
+#main{display:grid;grid-template-columns:0 minmax(0,1fr);min-height:0}
+body.explorer #main{grid-template-columns:250px minmax(0,1fr)}
+#side{background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+body:not(.explorer) #side{visibility:hidden}
+.sh{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.sh input{flex:1;border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:5px 7px;font-size:12px}
+.ib{border:1px solid var(--line);background:var(--pane);border-radius:6px;width:28px;flex:none;padding:0}
+.ib:hover,.ib.on{border-color:var(--acc);color:var(--acc)}
+#files{overflow:auto;flex:1;padding:4px}
+#files button{display:flex;gap:7px;width:100%;border:0;background:none;text-align:left;padding:4px 8px;border-radius:5px;white-space:nowrap}
+#files button:hover{background:var(--hov)}
+#files button.open{color:var(--acc)}
+#files b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
+#files i{font-style:normal;width:14px;flex:none;color:var(--mut);text-align:center}
+.side-msg{padding:12px;color:var(--mut)}
+#ed{position:relative;background:var(--pane);min-height:0}
+#ed .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+#drop{position:absolute;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:color-mix(in srgb,var(--accbg) 80%,transparent);display:none;place-items:center;z-index:20;font-size:16px;color:var(--acc);font-weight:600;pointer-events:none}
+body.dragging #drop{display:grid}
