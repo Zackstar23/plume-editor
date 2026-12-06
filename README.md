@@ -2,6 +2,8 @@
 
 **A fast, Notepad++-style code editor for macOS, with a built-in runner for competitive programming.**
 
+**[⬇ Download for Mac](https://github.com/Zackstar23/plume-editor/releases/latest)** (Apple silicon and Intel) · **[Try it in your browser](https://zackstar23.github.io/plume-editor/)**
+
 Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs that survive restarts, find and replace across every open file, line tools, encoding and line-ending control, and a language menu. It adds a run panel built for DSA practice: compile and run with one key, feed stdin, and check your solution against saved test cases.
 
 ![Plume running a C++ solution against two test cases](docs/screenshots/run-tests.png)
@@ -10,7 +12,7 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 
 ### Editing
 - **Tabs** with unsaved markers, drag to reorder, middle-click to close. Open tabs, unsaved text and settings come back after a restart.
-- **Syntax highlighting for 90+ languages**, code folding, bracket colouring, a document map, light and dark themes that follow macOS.
+- **Syntax highlighting for 90+ languages**, code folding, bracket colouring, a document map, and light and dark themes (follow macOS, or pick one in View → Theme).
 - **Multi-cursor and column editing**: ⌥-click to add cursors, ⇧⌥-drag for a rectangular selection, a column-selection mode, select all occurrences.
 - **Line tools**: sort (A→Z, Z→A, ignore case), reverse, remove duplicate or empty lines, trim, change case, duplicate and move lines.
 
@@ -44,24 +46,49 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 
 ![Find in all tabs](docs/screenshots/find-in-tabs.png)
 
-## Running it
+## Install
 
-Plume is a single `index.html` file.
+### Mac app
+1. Download `Plume_…_universal.dmg` from the [latest release](https://github.com/Zackstar23/plume-editor/releases/latest).
+2. Open it and drag **Plume** into **Applications**.
+3. The first time you open Plume, macOS says it can't verify the developer, because Plume isn't signed with a paid Apple Developer account. Click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Plume. You only do this once.
 
-- **In a browser:** open `index.html` (or serve the folder, e.g. `python3 -m http.server`). Editing, search, formatting and the language tools all work. Saving to disk, the folder sidebar and the code runner need the desktop runtime below; in the browser you can open files by dragging them in and copy text out.
-- **As a Mac app:** Plume is built on the Claude desktop app's artifact runtime, which can install a web page as a standalone macOS app with file-system and process access. Open the page in the Claude desktop app, choose **Install as app**, and allow file access when asked.
+   Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Plume.app`
 
-To run code you need the toolchain for that language on your Mac, for example Apple's command-line tools for C/C++ (`xcode-select --install`), a JDK 11+ for Java, or the .NET 10 SDK for single-file C#.
+To run code you need that language's toolchain on your Mac, for example Apple's command-line tools for C and C++ (`xcode-select --install`), a JDK 11+ for Java, or the .NET 10 SDK for single-file C#.
+
+### In a browser
+Open the [live demo](https://zackstar23.github.io/plume-editor/). Editing, search, formatting and the language tools all work. In Chrome and Edge, Open and Save work on real files on your disk; other browsers open files you drag in and save by downloading. The folder sidebar and the code runner need the Mac app.
+
+### Build from source
+Needs Rust and Node.js.
+```bash
+mkdir -p dist && cp index.html dist/
+npx @tauri-apps/cli@2 build --bundles app,dmg
+```
+Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and attaches it to the release.
 
 ## How it's built
 
 - **Editor:** [Monaco](https://github.com/microsoft/monaco-editor), the editor component of VS Code, with one model per tab and saved view state, so switching tabs keeps cursor and scroll position.
-- **No build step:** plain HTML, CSS and JavaScript in one file. Libraries load from a CDN, and the heavier ones (Prettier and its plugins, sql-formatter, highlight.js) load only when first needed. Monaco's AMD loader is hidden while each UMD library loads, so they register as globals instead of colliding with it.
-- **Desktop bridge:** in the installed app, the page gets a `desktop` API for the file system, child processes, the native menu bar and the Dock. Every disk and process feature checks for it and degrades cleanly in a browser.
-- **Runner:** the user's login-shell environment (`zsh -l`) is captured once so Homebrew, .NET, Cargo and nvm toolchains are on `PATH`. Programs run through a child process with stdin piped in, output streamed, a kill timer, a 2 MB output cap, and signal decoding. Compiler output from clang, javac, dotnet, rustc, go and Python tracebacks is parsed into editor markers.
+- **One front end, three runtimes:** the same `index.html` runs inside the native Mac app, in a plain browser, and as a Claude desktop artifact. It detects which one it's in and switches its file and process layer; every disk and process feature degrades cleanly when it isn't available.
+- **Native shell:** [Tauri 2](https://tauri.app) wraps the page in a macOS window (about 10 MB, against roughly 150 MB for Electron). Plume's own Rust commands (`src-tauri/src/ops.rs`) handle files and running programs; they're plain functions with unit tests, separate from the Tauri glue in `main.rs`.
+- **No build step for the page:** plain HTML, CSS and JavaScript in one file. Libraries load from a CDN, and the heavier ones (Prettier and its plugins, sql-formatter, highlight.js) load only when first needed. Monaco's AMD loader is hidden while each UMD library loads, so they register as globals instead of colliding with it.
+- **Runner:** each program runs through `/bin/sh -c` in its own process group, so a timeout or Stop kills it and anything it started. Input is written to stdin and then closed, so solutions that read until end of input finish. Output is drained on separate threads and capped at 2 MB, and crashes are reported by signal name. The user's login-shell environment (`zsh -l`) is captured once so Homebrew, .NET, Cargo and nvm toolchains are on `PATH`. Programs run through a child process with stdin piped in, output streamed, a kill timer, a 2 MB output cap, and signal decoding. Compiler output from clang, javac, dotnet, rustc, go and Python tracebacks is parsed into editor markers.
 - **Encodings:** files are read as bytes; BOMs decide UTF-8/UTF-16, otherwise strict UTF-8 is tried before falling back to Windows-1252. Saving re-encodes to the tab's chosen encoding.
 - **Lossless JSON tools:** pretty-print and minify work on tokens rather than `JSON.parse`/`stringify`, so large numbers and key order are kept exactly; JSON with comments goes through Prettier.
 - **Persistence:** tabs, settings, run input and test cases are kept in `localStorage`, keyed by file path.
+
+## Project structure
+
+```
+index.html              the whole editor: UI, Monaco setup, formatters, runner front end
+src-tauri/src/main.rs   Mac app: window, menu bar, Tauri commands
+src-tauri/src/ops.rs    files and process running, with unit tests
+src-tauri/tauri.conf.json, capabilities/, icons/
+.github/workflows/release.yml   builds the universal .dmg on each tag
+docs/screenshots/       images used in this README
+```
 
 ## Keyboard shortcuts
 

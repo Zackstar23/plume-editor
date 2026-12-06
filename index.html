@@ -297,7 +297,8 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const KEY = 'plume.session.v1';
 let monaco, editor, desktop = null, dl = null, isApp = false;
 let tabs = [], cur = null, seq = 0, persistT = 0;
-const O = {wrap:false, ws:false, minimap:true, column:false, explorer:false, font:14, dir:'~', hidden:false, fcase:false, fword:false, frx:false};
+const O = {theme:'system', wrap:false, ws:false, minimap:true, column:false, explorer:false, font:14, dir:'~', hidden:false, fcase:false, fword:false, frx:false};
+try { const th = JSON.parse(localStorage.getItem(KEY))?.O?.theme; if (th === 'light' || th === 'dark') document.documentElement.style.colorScheme = th; } catch {}   // before the editor loads, so there's no flash
 
 /* ---------- menus: [label, action, accelerator, flags]  p=page shortcut, d=app only, t=toggle, r=native role, w=browser only */
 const MENU = [
@@ -321,6 +322,7 @@ const MENU = [
   ['UPPERCASE', 'upper', '', ''], ['lowercase', 'lower', '', ''], ['Title Case', 'title', '', ''], ['iNVERT cASE', 'invert', '', '']]],
  ['View', [
   ['Word wrap', 'wrap', 'Alt+Z', 'pt'], ['Show whitespace', 'ws', '', 't'], ['Document map', 'minimap', '', 't'], ['Folder sidebar', 'explorer', 'CmdOrCtrl+B', 'ptd'], '-',
+  {label: 'Theme', items: [['Follow system', 'theme:system', '', 't'], ['Light', 'theme:light', '', 't'], ['Dark', 'theme:dark', '', 't']]}, '-',
   ['Fold all', 'foldAll', '', ''], ['Unfold all', 'unfoldAll', '', ''], '-',
   ['Zoom in', 'zoomIn', 'CmdOrCtrl+=', 'p'], ['Zoom out', 'zoomOut', 'CmdOrCtrl+-', 'p'], ['Actual size', 'zoom0', 'CmdOrCtrl+0', 'p']]],
  ['Run', [
@@ -358,9 +360,10 @@ const ICON = {
  minimap:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 4v16M18 8h1M18 11h1M18 14h1"/>',
  run:'<path d="M7 4.5v15l12.5-7.5z"/>',
  fmt:'<path d="M4 6h16M8 10h12M8 14h12M4 18h16"/><path d="m3 9 2.5 1.5L3 12"/>',
+ theme:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>',
  zoomIn:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 6 6M8 10.5h5M10.5 8v5"/>',
  zoomOut:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 6 6M8 10.5h5"/>'};
-const TOOLS = ['new','open','save','saveAll','close','|','undo','redo','|','find','replace','findAll','|','run','fmt','sortA','comment','column','|','wrap','ws','minimap','explorer','|','zoomIn','zoomOut'];
+const TOOLS = ['new','open','save','saveAll','close','|','undo','redo','|','find','replace','findAll','|','run','fmt','sortA','comment','column','|','theme','wrap','ws','minimap','explorer','|','zoomIn','zoomOut'];
 const HELP = {
  new:'Opens a blank tab for a new file.', open:'Opens a file from your Mac. In the app, pick it in the folder sidebar.',
  save:'Saves this tab. A new file asks where to save it.', saveAll:'Saves every tab that has unsaved changes.',
@@ -371,8 +374,8 @@ const HELP = {
  column:'While on, dragging selects a rectangular block, so you can type on many lines at once.',
  wrap:'Wraps long lines to fit the window instead of scrolling sideways.', ws:'Shows spaces and tabs as faint dots and arrows.',
  minimap:'Shows a small map of the whole file on the right. Click it to jump.', explorer:'Shows your folders on the left so you can open files.',
- zoomIn:'Makes the editor text bigger.', run:'Compiles and runs this file with the compilers on your Mac. Input and test cases are in the run panel (⌘J).', fmt:'Tidies the whole file: indents, spacing and line breaks. Works for JS, TS, JSON, HTML, CSS, Markdown, YAML, SQL and XML.', zoomOut:'Makes the editor text smaller. ⌘0 resets it.'};
-const TIPS = {}; for (const [, items] of MENU) walk(items, it => TIPS[it[1]] = {name: it[0].replace('…', ''), key: it[2] ? keyLabel(it[2]) : ''});
+ zoomIn:'Makes the editor text bigger.', theme:'Click to switch: follow macOS → light → dark. Also in View → Theme.', run:'Compiles and runs this file with the compilers on your Mac. Input and test cases are in the run panel (⌘J).', fmt:'Tidies the whole file: indents, spacing and line breaks. Works for JS, TS, JSON, HTML, CSS, Markdown, YAML, SQL and XML.', zoomOut:'Makes the editor text smaller. ⌘0 resets it.'};
+const TIPS = {get theme() { return {name: `Theme: ${{system: 'follow system', light: 'light', dark: 'dark'}[O.theme]}`, key: ''}; }}; for (const [, items] of MENU) walk(items, it => TIPS[it[1]] = {name: it[0].replace('…', ''), key: it[2] ? keyLabel(it[2]) : ''});
 function renderTools() {
   $('#tools').innerHTML = TOOLS.filter(a => a !== 'explorer' || isApp).map(a => a === '|' ? '<span class="sep"></span>' :
     `<button type="button" data-a="${a}" aria-label="${esc(TIPS[a]?.name || a)}" class="${toggleOn(a) ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[a]}</svg></button>`).join('') +
@@ -437,6 +440,7 @@ new MutationObserver(() => { if (document.querySelector('dialog[open]')) hideTip
 const toggleOn = a => {
   const m = editor?.getModel(), mo = m?.getOptions();
   if (a.startsWith('lang:')) return m?.getLanguageId() === a.slice(5);
+  if (a.startsWith('theme:')) return O.theme === a.slice(6);
   if (a === 'ind2' || a === 'ind4') return !!mo && mo.insertSpaces && mo.tabSize === +a[3];
   if (a === 'indTab') return !!mo && !mo.insertSpaces;
   if (a === 'runPanel') return !!RS.open;
@@ -567,6 +571,8 @@ function run(a) {
   const f = document.activeElement;
   if (['undo', 'redo', 'selectAll'].includes(a) && f && /INPUT|TEXTAREA/.test(f.tagName) && !f.classList.contains('inputarea')) { document.execCommand(a); return; }
   if (a.startsWith('lang:')) { setLang(a.slice(5)); return; }
+  if (a.startsWith('theme:')) { setTheme(a.slice(6)); return; }
+  if (a === 'theme') { setTheme({system: 'light', light: 'dark', dark: 'system'}[O.theme] || 'system', true); return; }
   if (MONACO_ACTIONS[a]) { editor.focus(); editor.trigger('menu', MONACO_ACTIONS[a], null); return; }
   if (A[a]) Promise.resolve(A[a]()).catch(err => toast(err.message || String(err)));
 }
@@ -1485,8 +1491,15 @@ async function refreshFromDisk() {
 
 /* ---------- theme */
 const darkQ = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => { const a = document.documentElement.dataset.theme; return a ? a === 'dark' : darkQ.matches; };
-function applyTheme() { monaco?.editor.setTheme(isDark() ? 'plume-dark' : 'plume-light'); }
+const isDark = () => { if (O.theme === 'light' || O.theme === 'dark') return O.theme === 'dark'; const a = document.documentElement.dataset.theme; return a ? a === 'dark' : darkQ.matches; };
+function applyTheme() {   // a chosen theme overrides macOS (and the viewer's) setting through color-scheme
+  document.documentElement.style.colorScheme = O.theme === 'light' || O.theme === 'dark' ? O.theme : '';
+  monaco?.editor.setTheme(isDark() ? 'plume-dark' : 'plume-light');
+}
+function setTheme(v, announce) {
+  O.theme = v; applyTheme(); refreshMenus(); persist();
+  if (announce) toast(`Theme: ${{system: 'follows macOS', light: 'light', dark: 'dark'}[v]}`);
+}
 darkQ.addEventListener?.('change', applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
@@ -1618,6 +1631,7 @@ function boot() {
   if (!loadSession()) newTab({name: 'Welcome.md', text: WELCOME, activate: true});
   ['fcase', 'fword', 'frx'].forEach(k => $('#' + k).classList.toggle('on', !!O[k])); $('#hid').classList.toggle('on', O.hidden);
   setOpt('font', O.font);
+  applyTheme();
   editor.onDidChangeCursorSelection(status);
   editor.onDidPaste(() => { const t = active(); if (t && isUntitled(t)) autoDetect(t); });
   setTimeout(() => loadScript(HLJS()).catch(() => {}), 4000);   // fetch the detector early so a paste is detected at once
