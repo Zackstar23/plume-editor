@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Shown in macOS's permission prompts, so people know why Plume asks. -->
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Plume opens and saves the files you choose in your Documents folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Plume opens and saves the files you choose in your Downloads folder.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Plume opens and saves the files you choose on your Desktop.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Plume opens and saves the files you choose on external drives.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Plume opens and saves the files you choose on network drives.</string>
+
+	<!-- Open With → Plume for text and code. "Alternate" means Plume never takes over as the
+	     default app on its own; you can make it the default in Finder's Get Info. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Text and source code</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.plain-text</string>
+				<string>public.text</string>
+				<string>public.source-code</string>
+				<string>public.script</string>
+				<string>public.shell-script</string>
+				<string>public.python-script</string>
+				<string>public.ruby-script</string>
+				<string>public.perl-script</string>
+				<string>public.php-script</string>
+				<string>public.c-source</string>
+				<string>public.c-header</string>
+				<string>public.c-plus-plus-source</string>
+				<string>public.c-plus-plus-header</string>
+				<string>public.objective-c-source</string>
+				<string>public.swift-source</string>
+				<string>com.sun.java-source</string>
+				<string>com.netscape.javascript-source</string>
+				<string>public.json</string>
+				<string>public.xml</string>
+				<string>public.yaml</string>
+				<string>public.html</string>
+				<string>public.comma-separated-values-text</string>
+				<string>public.log</string>
+				<string>net.daringfireball.markdown</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Source code</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>rs</string><string>go</string><string>ts</string><string>tsx</string><string>jsx</string>
+				<string>cs</string><string>kt</string><string>kts</string><string>scala</string><string>dart</string>
+				<string>lua</string><string>r</string><string>sql</string><string>toml</string><string>ini</string>
+				<string>cfg</string><string>conf</string><string>env</string><string>properties</string><string>gradle</string>
+				<string>css</string><string>scss</string><string>less</string><string>vue</string><string>svelte</string>
+				<string>md</string><string>markdown</string><string>txt</string><string>log</string><string>csv</string>
+				<string>graphql</string><string>proto</string><string>dockerfile</string><string>gitignore</string><string>editorconfig</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

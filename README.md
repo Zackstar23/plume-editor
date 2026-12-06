@@ -29,7 +29,7 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 
 ### Run and test (for DSA practice)
 - **⌘R** compiles and runs the current file: C++, C, Rust and Swift are compiled; Python, Java, JavaScript, TypeScript, C#, Go, Ruby, PHP and shell run directly.
-- **stdin box** for sample input, with streamed output.
+- **stdin box** for sample input, with output streamed line by line as the program prints it.
 - **Test cases** saved per file: input plus expected output. **⇧⌘R** runs them all, marks each passed or failed with its time, and shows the first differing line.
 - **Compiler errors** become squiggles in the editor; click an error line to jump to it.
 - `#include <bits/stdc++.h>` works with Apple's clang, which doesn't ship that header: Plume provides one.
@@ -37,7 +37,11 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 - Commands are editable per language (placeholders `{file}`, `{dir}`, `{name}`, `{out}`, `{inc}`).
 
 ### Mac app
-- Native macOS menu bar, Dock icon with an unsaved-file badge, folder sidebar, open and save straight to disk, rename files.
+- Native macOS menu bar with every menu (File, Edit, Search, Tools, View, Format, Language, Run), and a Dock icon badge counting unsaved files.
+- **Open With → Plume** from Finder, drag files onto the window or the Dock icon, and the system Open and Save panels.
+- Folder sidebar, save straight to disk, rename files.
+- **Updates itself:** Plume checks GitHub Releases on launch and installs signed updates in one click.
+- Works offline: the editor and every formatter are bundled into the app.
 - The toolbar folds icons that don't fit into a **»** menu, so nothing is lost on a small screen.
 
 | Language panel | Format menu |
@@ -55,26 +59,35 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 
    Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Plume.app`
 
+After that, Plume updates itself: when a new version is out, it offers to install it and restarts with your tabs as they were.
+
 To run code you need that language's toolchain on your Mac, for example Apple's command-line tools for C and C++ (`xcode-select --install`), a JDK 11+ for Java, or the .NET 10 SDK for single-file C#.
 
 ### In a browser
 Open the [live demo](https://zackstar23.github.io/plume-editor/app/). Editing, search, formatting and the language tools all work. In Chrome and Edge, Open and Save work on real files on your disk; other browsers open files you drag in and save by downloading. The folder sidebar and the code runner need the Mac app.
 
 ### Build from source
-Needs Rust and Node.js.
+Needs Node.js 20+ and Rust.
 ```bash
-mkdir -p dist && cp app/index.html dist/
-npx @tauri-apps/cli@2 build --bundles app,dmg
+npm ci
+npm run dev          # the editor in a browser at http://localhost:5173
+npm run tauri dev    # the Mac app, with live reload
+npm run tauri build  # Plume.app and a .dmg in src-tauri/target/release/bundle
+npm test             # unit tests (Vitest); Rust tests: cd src-tauri && cargo test
 ```
-Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and attaches it to the release.
+
+### Releasing (maintainers)
+1. Once: run `./scripts/setup-signing.sh` on your Mac. It creates the update-signing key and a self-signed code-signing certificate, stores them as GitHub Actions secrets and writes the update public key into `src-tauri/tauri.conf.json` (commit that).
+2. Bump `version` in `package.json` and `src-tauri/tauri.conf.json`, then push a tag such as `v1.2.0`. The Release workflow builds a signed universal app, attaches the `.dmg`, the update archive and `latest.json` to the release, and installed copies offer the update on their next launch.
 
 ## How it's built
 
 - **Editor:** [Monaco](https://github.com/microsoft/monaco-editor), the editor component of VS Code, with one model per tab and saved view state, so switching tabs keeps cursor and scroll position.
-- **One front end, three runtimes:** the same `app/index.html` runs inside the native Mac app, in a plain browser, and as a Claude desktop artifact. It detects which one it's in and switches its file and process layer; every disk and process feature degrades cleanly when it isn't available.
-- **Native shell:** [Tauri 2](https://tauri.app) wraps the page in a macOS window (about 10 MB, against roughly 150 MB for Electron). Plume's own Rust commands (`src-tauri/src/ops.rs`) handle files and running programs; they're plain functions with unit tests, separate from the Tauri glue in `main.rs`.
-- **No build step for the page:** plain HTML, CSS and JavaScript in one file. Libraries load from a CDN, and the heavier ones (Prettier and its plugins, sql-formatter, highlight.js) load only when first needed. Monaco's AMD loader is hidden while each UMD library loads, so they register as globals instead of colliding with it.
-- **Runner:** each program runs through `/bin/sh -c` in its own process group, so a timeout or Stop kills it and anything it started. Input is written to stdin and then closed, so solutions that read until end of input finish. Output is drained on separate threads and capped at 2 MB, and crashes are reported by signal name. The user's login-shell environment (`zsh -l`) is captured once so Homebrew, .NET, Cargo and nvm toolchains are on `PATH`. Programs run through a child process with stdin piped in, output streamed, a kill timer, a 2 MB output cap, and signal decoding. Compiler output from clang, javac, dotnet, rustc, go and Python tracebacks is parsed into editor markers.
+- **TypeScript front end, built with Vite:** small modules for tabs, menus, search, formatting, language detection and the runner (see Project structure). Monaco, Prettier, sql-formatter and highlight.js are npm dependencies bundled into the app; the heavy ones are split into chunks that load the first time they're needed.
+- **One front end, two runtimes:** the same build runs inside the Mac app and in a plain browser. A small platform interface (`src/platform/`) is backed by Tauri in the app; in the browser every disk and process feature degrades cleanly.
+- **Native shell:** [Tauri 2](https://tauri.app) wraps the page in a macOS window and uses the system's WebKit instead of shipping a browser. Plume's own Rust commands handle files, running programs, the menu bar, the Dock badge and files opened from Finder. The file and process code (`src-tauri/src/ops.rs`) is plain Rust with unit tests, separate from the Tauri glue in `main.rs`.
+- **Runner:** each program runs through `/bin/sh -c` in its own process group, so a timeout or Stop kills it and anything it started. Input is written to stdin and then closed, so solutions that read until end of input finish. Output is read on separate threads, cut at UTF-8 character boundaries and streamed to the page over a Tauri channel as it arrives, capped at 2 MB. Crashes are reported by signal name. The user's login-shell environment (`zsh -l`) is captured once so Homebrew, .NET, Cargo and nvm toolchains are on `PATH`. Compiler output from clang, javac, dotnet, rustc, go and Python tracebacks is parsed into editor markers.
+- **Updates:** [tauri-plugin-updater](https://v2.tauri.app/plugin/updater/) reads `latest.json` from the newest GitHub release and verifies each download against the public key built into the app. Builds are signed with one stable certificate, so macOS keeps folder permissions across updates.
 - **Encodings:** files are read as bytes; BOMs decide UTF-8/UTF-16, otherwise strict UTF-8 is tried before falling back to Windows-1252. Saving re-encodes to the tab's chosen encoding.
 - **Lossless JSON tools:** pretty-print and minify work on tokens rather than `JSON.parse`/`stringify`, so large numbers and key order are kept exactly; JSON with comments goes through Prettier.
 - **Persistence:** tabs, settings, run input and test cases are kept in `localStorage`, keyed by file path.
@@ -82,14 +95,29 @@ Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and att
 ## Project structure
 
 ```
-app/index.html          the whole editor: UI, Monaco setup, formatters, runner front end
-index.html              the website (GitHub Pages landing page)
-assets/                 website images, icons and social preview
-src-tauri/src/main.rs   Mac app: window, menu bar, Tauri commands
-src-tauri/src/ops.rs    files and process running, with unit tests
-src-tauri/tauri.conf.json, capabilities/, icons/
-.github/workflows/release.yml   builds the universal .dmg on each tag
-docs/screenshots/       images used in this README
+index.html                 the editor's page (Vite entry)
+src/
+  main.ts                  start-up: wires the modules together
+  editor/                  Monaco setup, tabs, status bar, text encodings
+  menu/                    menu definitions, in-page menus, native menu bar, toolbar, shortcuts
+  files/                   open, save, folder sidebar
+  search/                  find and replace in all tabs
+  format/                  Prettier and SQL, lossless JSON tools, XML tools
+  language/                language detection
+  runner/                  run panel, compile-and-run, test cases, compiler-output parsing
+  platform/                the native layer: Tauri in the app, nothing in the browser
+  updater.ts, theme.ts, session.ts
+  styles/                  CSS, one file per part of the window
+  __tests__/               unit tests (Vitest)
+src-tauri/
+  src/main.rs              Mac app: window, menu bar, Dock badge, Finder opens, Tauri commands
+  src/ops.rs               files and process running, with unit tests
+  Info.plist               file types for Open With, folder-permission messages
+  tauri.conf.json, capabilities/, icons/
+site/                      the website (landing page, images, sitemap)
+scripts/setup-signing.sh   one-time creation of the release signing keys
+.github/workflows/         CI, signed releases, website deploy
+docs/screenshots/          images used in this README
 ```
 
 ## Keyboard shortcuts
@@ -109,7 +137,7 @@ docs/screenshots/       images used in this README
 ## Limitations
 
 - Formatting covers web languages, SQL, JSON and XML. There is no formatter for C++, Java, C#, Python or Rust, since those formatters can't run inside the page.
-- The editor loads from a CDN, so the app needs an internet connection to start.
+- Plume isn't notarised by Apple (that needs a paid Developer ID), so the first launch needs **Open Anyway** once.
 - Images and binary files aren't opened; files over 20 MB are refused.
 
 ## Acknowledgements

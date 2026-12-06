@@ -1,0 +1,16 @@
+/* VOICE: a quiet, native-feeling Mac tool; chrome recedes, text leads.
+   IDEA: a writing desk with one sheet per tab, like Notepad++ but at home on macOS.
+   PICTURE: the editor itself, edge to edge, open mid-use.
+   COLOUR and TYPE: warm paper greys, one vermilion accent for state; system UI + JetBrains Mono.
+   LAYOUT: menu/title strip, tab strip, sidebar | editor, find panel, status bar. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f0ec,#232325);--pane:light-dark(#fff,#1b1b1d);--ink:light-dark(#1d1d1f,#ececee);
+--mut:light-dark(#6e6d69,#9a9aa0);--line:light-dark(#dcdad4,#36363a);--hov:light-dark(#e6e4df,#2e2e31);
+--acc:light-dark(#d4441a,#ff7a4d);--accbg:light-dark(#fbe4da,#46261b);--shadow:light-dark(0 12px 32px #0002,0 12px 32px #0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
