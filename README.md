@@ -2,7 +2,7 @@
 
 **A fast, Notepad++-style code editor for macOS, with a built-in runner for competitive programming.**
 
-**[⬇ Download for Mac](https://github.com/Zackstar23/plume-editor/releases/latest)** (Apple silicon and Intel) · **[Try it in your browser](https://zackstar23.github.io/plume-editor/)**
+**[⬇ Download for Mac](https://github.com/Zackstar23/plume-editor/releases/latest)** (Apple silicon and Intel) · **[Website](https://zackstar23.github.io/plume-editor/)** · **[Try it in your browser](https://zackstar23.github.io/plume-editor/app/)**
 
 Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs that survive restarts, find and replace across every open file, line tools, encoding and line-ending control, and a language menu. It adds a run panel built for DSA practice: compile and run with one key, feed stdin, and check your solution against saved test cases.
 
@@ -58,12 +58,12 @@ Plume brings the things people miss from Notepad++ on Windows to the Mac: tabs t
 To run code you need that language's toolchain on your Mac, for example Apple's command-line tools for C and C++ (`xcode-select --install`), a JDK 11+ for Java, or the .NET 10 SDK for single-file C#.
 
 ### In a browser
-Open the [live demo](https://zackstar23.github.io/plume-editor/). Editing, search, formatting and the language tools all work. In Chrome and Edge, Open and Save work on real files on your disk; other browsers open files you drag in and save by downloading. The folder sidebar and the code runner need the Mac app.
+Open the [live demo](https://zackstar23.github.io/plume-editor/app/). Editing, search, formatting and the language tools all work. In Chrome and Edge, Open and Save work on real files on your disk; other browsers open files you drag in and save by downloading. The folder sidebar and the code runner need the Mac app.
 
 ### Build from source
 Needs Rust and Node.js.
 ```bash
-mkdir -p dist && cp index.html dist/
+mkdir -p dist && cp app/index.html dist/
 npx @tauri-apps/cli@2 build --bundles app,dmg
 ```
 Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and attaches it to the release.
@@ -71,7 +71,7 @@ Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and att
 ## How it's built
 
 - **Editor:** [Monaco](https://github.com/microsoft/monaco-editor), the editor component of VS Code, with one model per tab and saved view state, so switching tabs keeps cursor and scroll position.
-- **One front end, three runtimes:** the same `index.html` runs inside the native Mac app, in a plain browser, and as a Claude desktop artifact. It detects which one it's in and switches its file and process layer; every disk and process feature degrades cleanly when it isn't available.
+- **One front end, three runtimes:** the same `app/index.html` runs inside the native Mac app, in a plain browser, and as a Claude desktop artifact. It detects which one it's in and switches its file and process layer; every disk and process feature degrades cleanly when it isn't available.
 - **Native shell:** [Tauri 2](https://tauri.app) wraps the page in a macOS window (about 10 MB, against roughly 150 MB for Electron). Plume's own Rust commands (`src-tauri/src/ops.rs`) handle files and running programs; they're plain functions with unit tests, separate from the Tauri glue in `main.rs`.
 - **No build step for the page:** plain HTML, CSS and JavaScript in one file. Libraries load from a CDN, and the heavier ones (Prettier and its plugins, sql-formatter, highlight.js) load only when first needed. Monaco's AMD loader is hidden while each UMD library loads, so they register as globals instead of colliding with it.
 - **Runner:** each program runs through `/bin/sh -c` in its own process group, so a timeout or Stop kills it and anything it started. Input is written to stdin and then closed, so solutions that read until end of input finish. Output is drained on separate threads and capped at 2 MB, and crashes are reported by signal name. The user's login-shell environment (`zsh -l`) is captured once so Homebrew, .NET, Cargo and nvm toolchains are on `PATH`. Programs run through a child process with stdin piped in, output streamed, a kill timer, a 2 MB output cap, and signal decoding. Compiler output from clang, javac, dotnet, rustc, go and Python tracebacks is parsed into editor markers.
@@ -82,7 +82,9 @@ Every tag like `v1.2.0` also builds a universal `.dmg` on GitHub Actions and att
 ## Project structure
 
 ```
-index.html              the whole editor: UI, Monaco setup, formatters, runner front end
+app/index.html          the whole editor: UI, Monaco setup, formatters, runner front end
+index.html              the website (GitHub Pages landing page)
+assets/                 website images, icons and social preview
 src-tauri/src/main.rs   Mac app: window, menu bar, Tauri commands
 src-tauri/src/ops.rs    files and process running, with unit tests
 src-tauri/tauri.conf.json, capabilities/, icons/

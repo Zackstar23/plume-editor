@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zackstar23.github.io/plume-editor/sitemap.xml
